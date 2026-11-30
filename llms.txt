@@ -23,13 +23,13 @@ Conteúdo completo de todas as páginas: https://docs.dihub.com.br/llms-full.txt
 
 - [Visão geral da API](https://docs.dihub.com.br/api-reference/overview.md): ambientes, autenticação, formato das respostas e fluxo básico
 - [Consultar saldo de créditos](https://docs.dihub.com.br/api-reference/credits/balance.md): `GET /credits/balance`
-- [Listar diligências](https://docs.dihub.com.br/api-reference/diligences/list.md): `GET /diligences`, devolve `{id, tags}`; filtro `?tag=` repetível
+- [Listar diligências](https://docs.dihub.com.br/api-reference/diligences/list.md): `GET /diligences`, devolve `{id, tags}`; filtro `?tag=` repetível. Nome da etiqueta sem caracteres de controle ou invisíveis (zero-width, bidi, emoji com ZWJ, surrogate solto), senão 400 `O nome da etiqueta contém caracteres inválidos`
 - [Estados e comarcas](https://docs.dihub.com.br/api-reference/diligences/districts.md): `GET /diligences/districts`
-- [Emitir diligência](https://docs.dihub.com.br/api-reference/diligences/emit.md): `POST /diligences/emit`. Body: `document` (CPF ou CNPJ), `documentIdentity?`, `districts[]` (máx. 2, `{state, district}`), `creditAnalysis?`, `creditAnalysisOnly?`, `tags?` (string[])
+- [Emitir diligência](https://docs.dihub.com.br/api-reference/diligences/emit.md): `POST /diligences/emit`. Body: `document` (CPF ou CNPJ), `documentIdentity?`, `districts[]` (máx. 2, `{state, district}`), `creditAnalysis?`, `creditAnalysisOnly?`, `tags?` (string[]). `tags` antes era ignorado e agora é validado (400 para formatos inválidos). Nome da etiqueta sem caracteres de controle ou invisíveis (zero-width, bidi, emoji com ZWJ, surrogate solto), senão 400 `O nome da etiqueta contém caracteres inválidos`
 - [Consultar status da diligência](https://docs.dihub.com.br/api-reference/diligences/status.md): `GET /diligences/{id}/status`, devolve também `tags` (`[{name, color}]`, vazia sem etiquetas)
 - [Listar etiquetas](https://docs.dihub.com.br/api-reference/tags/list.md): `GET /diligences/tags`, catálogo da conta em ordem alfabética: `[{name, color, usageCount}]`, com etiquetas sem uso
-- [Anexar etiquetas](https://docs.dihub.com.br/api-reference/tags/attach.md): `POST /diligences/{id}/tags`. Body `{tags: string[]}` (1 a 10, até 40 caracteres); ignora as que a diligência já tem; total máx. 10 (senão 400, nada gravado); sem custo; só o dono (404 para os demais); devolve `{id, tags}`
-- [Remover etiquetas](https://docs.dihub.com.br/api-reference/tags/remove.md): `DELETE /diligences/{id}/tags?tag=A&tag=B`, pelo menos uma; etiqueta ausente devolve 200 com o conjunto atual; o catálogo não muda; devolve `{id, tags}`
+- [Anexar etiquetas](https://docs.dihub.com.br/api-reference/tags/attach.md): `POST /diligences/{id}/tags`. Body `{tags: string[]}` (1 a 10, até 40 caracteres); ignora as que a diligência já tem; total máx. 10 (senão 400, nada gravado); sem custo; só o dono (404 para os demais); devolve `{id, tags}`. Nome da etiqueta sem caracteres de controle ou invisíveis (zero-width, bidi, emoji com ZWJ, surrogate solto), senão 400 `O nome da etiqueta contém caracteres inválidos`
+- [Remover etiquetas](https://docs.dihub.com.br/api-reference/tags/remove.md): `DELETE /diligences/{id}/tags?tag=A&tag=B`, pelo menos uma; etiqueta ausente devolve 200 com o conjunto atual; o catálogo não muda; devolve `{id, tags}`. Nome da etiqueta sem caracteres de controle ou invisíveis (zero-width, bidi, emoji com ZWJ, surrogate solto), senão 400 `O nome da etiqueta contém caracteres inválidos`
 - [Listar certidões da diligência](https://docs.dihub.com.br/api-reference/diligences/certificates.md): `GET /diligences/{id}/certificates`
 - [Gerar PDF da diligência](https://docs.dihub.com.br/api-reference/diligences/download-pdf.md): `GET /diligences/{id}/download-pdf`, devolve link temporário `{downloadUrl, expiresAt}` do relatório em PDF
 - [Gerar ZIP da diligência](https://docs.dihub.com.br/api-reference/diligences/download-zip.md): `GET /diligences/{id}/download-zip`, devolve link temporário `{downloadUrl, expiresAt}` do ZIP com relatório e certidões
@@ -45,13 +45,13 @@ Respostas JSON vêm em `{statusCode, message, data}`; exceções: 401 de autenti
 | Método | Endpoint | Descrição |
 |--------|----------|-----------|
 | GET | /credits/balance | Saldo de créditos |
-| GET | /diligences | Lista as diligências do usuário, com `tags` e filtro `?tag=` |
+| GET | /diligences | Lista as diligências do usuário, com `tags` e filtro `?tag=`; `tag` sem caracteres inválidos |
 | GET | /diligences/districts | Comarcas por estado |
-| POST | /diligences/emit | Emite uma diligência (certidões e/ou Análise DiHub); `tags` opcional (até 10, 40 caracteres cada) |
+| POST | /diligences/emit | Emite uma diligência (certidões e/ou Análise DiHub); `tags` opcional (até 10, 40 caracteres cada); `tags` antes era ignorado e agora é validado, nome inválido devolve 400 |
 | GET | /diligences/{id}/status | Status do processamento, com `tags` |
 | GET | /diligences/tags | Catálogo de etiquetas da conta, com `usageCount` |
-| POST | /diligences/{id}/tags | Anexa etiquetas à diligência (`{tags: string[]}`, total máx. 10) |
-| DELETE | /diligences/{id}/tags | Remove etiquetas da diligência (`?tag=` repetível) |
+| POST | /diligences/{id}/tags | Anexa etiquetas à diligência (`{tags: string[]}`, total máx. 10); nome inválido devolve 400 |
+| DELETE | /diligences/{id}/tags | Remove etiquetas da diligência (`?tag=` repetível); nome inválido devolve 400 |
 | GET | /diligences/{id}/certificates | Certidões da diligência |
 | GET | /diligences/{id}/download-pdf | Link temporário do relatório em PDF (`{downloadUrl, expiresAt}`) |
 | GET | /diligences/{id}/download-zip | Link temporário do ZIP com relatório e certidões (`{downloadUrl, expiresAt}`) |
@@ -79,6 +79,7 @@ Respostas JSON vêm em `{statusCode, message, data}`; exceções: 401 de autenti
 2. `GET /diligences?tag=Apto%20302%20-%20Rua%20das%20Flores` lista as diligências com a etiqueta (repita `tag` para qualquer uma delas)
 3. `GET /diligences/{id}/status` devolve `tags` com `name` e `color`
 4. Depois da emissão: `POST /diligences/{id}/tags` anexa, `DELETE /diligences/{id}/tags?tag=` remove e `GET /diligences/tags` lista o catálogo
+Atenção: `tags` no emit antes era ignorado e agora é validado. Nome da etiqueta sem caracteres de controle ou invisíveis (zero-width, bidi, emoji com ZWJ, surrogate solto), senão 400 `O nome da etiqueta contém caracteres inválidos`.
 Ver https://docs.dihub.com.br/reference/etiquetas.md
 
 ### Quais certidões são emitidas?
