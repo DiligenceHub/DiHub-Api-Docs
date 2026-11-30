@@ -1,0 +1,13 @@
+---
+title: 'Listar etiquetas'
+description: 'Retorna o catálogo de etiquetas da conta, com a quantidade de diligências de cada uma'
+openapi: 'GET /diligences/tags'
+---
+
+## Como usar
+
+- É o mesmo catálogo do app. Inclui as etiquetas sem uso, em ordem alfabética.
+- `usageCount` conta as diligências do dono do token com a etiqueta, o mesmo conjunto que [`GET /diligences?tag=`](/api-reference/diligences/list) devolve.
+- A etiqueta criada pela API, ao emitir ou anexar, entra neste catálogo.
+
+Funcionalidade no app: [Etiquetas](/reference/etiquetas).

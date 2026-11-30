@@ -1,12 +1,42 @@
 ---
 title: 'Listar diligências'
-description: 'Retorna os IDs das diligências criadas pelo usuário do token'
+description: 'Retorna as diligências criadas pelo usuário do token, com as etiquetas, e filtra por etiqueta'
 openapi: 'GET /diligences'
 ---
 
 ## Como usar
 
-Retorna os IDs das diligências criadas pelo usuário dono do token, da mais recente para a mais antiga. Não há paginação nem filtro.
+Retorna as diligências criadas pelo usuário dono do token, da mais recente para a mais antiga. Cada item traz o `id` e as `tags` (lista vazia quando não há). Não há paginação.
+
+## Filtrar por etiqueta
+
+Use `tag` para trazer só as diligências com a etiqueta. Repita o parâmetro para aceitar qualquer uma delas (OU):
+
+```bash
+curl 'https://api.dihub.com.br/diligences?tag=Im%C3%B3vel%20Rua%20A%2C%20123&tag=Venda%202026' \
+  --header 'X-Api-Token: SEU_TOKEN'
+```
+
+- Não diferencia maiúsculas. Até 10 valores, de 1 a 40 caracteres e sem caracteres invisíveis ou inválidos; fora disso, `400`.
+- Com ou sem filtro, a lista traz só as diligências do dono do token, não as de colegas da organização.
+- `400` com `Filtre por no máximo 10 etiquetas` (ou nome fora de 1 a 40 caracteres) quando o filtro passa dos limites.
+
+Resposta:
+
+```json
+{
+  "statusCode": 200,
+  "message": null,
+  "data": [
+    {
+      "id": "550e8400-e29b-41d4-a716-446655440000",
+      "tags": [{ "name": "Imóvel Rua A, 123", "color": "#8b5cf6" }]
+    }
+  ]
+}
+```
+
+Para ler os dados de cada `id`, use [`GET /diligences/{id}/status`](/api-reference/diligences/status). Sobre a funcionalidade no app: [Etiquetas](/reference/etiquetas).
 
 ## Próximos passos
 

@@ -1,0 +1,123 @@
+---
+title: 'Etiquetas'
+description: 'Agrupe suas diligências por imóvel, venda ou cliente e encontre tudo de um negócio em um só lugar'
+icon: 'tag'
+---
+
+Etiqueta é um nome que você coloca na diligência para agrupá-la. O uso mais comum é uma etiqueta por imóvel: vendedores, compradores e construtora de uma mesma venda ficam reunidos, mesmo que cada um tenha sido consultado em um dia diferente.
+
+Você pode criar e usar etiquetas no app ou pela API. São as mesmas nos dois lugares: a etiqueta criada por um aparece no outro.
+
+## Criar e aplicar no app
+
+Na lista de **Diligências**, clique em **Adicionar etiqueta** na linha da diligência. Escolha uma etiqueta que já existe ou digite um nome novo e clique em **Criar**.
+
+<Frame>
+  <img src="/images/etiquetas/criar-etiqueta-lista.png" alt="Lista de diligências com o campo Buscar ou criar etiqueta aberto e a opção Criar Imóvel Rua A, 123" />
+</Frame>
+
+- Uma diligência pode ter até 10 etiquetas.
+- O nome tem até 40 caracteres, e `Imóvel 1` e `imóvel 1` contam como a mesma etiqueta.
+
+## Ver as diligências agrupadas
+
+Na lista de **Diligências**, troque de **Lista** para **Por etiqueta**. Cada etiqueta vira um grupo com a quantidade de diligências dentro dela.
+
+<Frame>
+  <img src="/images/etiquetas/por-etiqueta.png" alt="Diligências agrupadas por etiqueta: Imóvel Rua A, 123 com 3 diligências e Imóvel Av. Brasil, 450 com 2" />
+</Frame>
+
+Para achar um grupo específico, digite o nome da etiqueta no campo de busca da lista.
+
+## Usar pela API
+
+Se você integra a DiHub ao seu sistema, use as etiquetas nos casos abaixo. Cada um leva à página do endpoint na referência.
+
+### Emitir com etiquetas
+
+Envie `tags` junto com o pedido de diligência.
+
+<CodeGroup>
+```bash cURL
+curl --request POST 'https://api.dihub.com.br/diligences/emit' \
+  --header 'X-Api-Token: SEU_TOKEN' \
+  --header 'Content-Type: application/json' \
+  --data '{
+    "document": "12345678909",
+    "districts": [{ "state": "MG", "district": "BELO_HORIZONTE" }],
+    "tags": ["Apto 302 - Rua das Flores", "Venda 2026"]
+  }'
+```
+</CodeGroup>
+
+<Card title="POST /diligences/emit" icon="file-certificate" href="/api-reference/diligences/emit" horizontal />
+
+### Filtrar por etiqueta
+
+Liste só as diligências de um imóvel. Repita `tag` para aceitar qualquer uma de várias etiquetas.
+
+<CodeGroup>
+```bash cURL
+curl --get 'https://api.dihub.com.br/diligences' \
+  --header 'X-Api-Token: SEU_TOKEN' \
+  --data-urlencode 'tag=Apto 302 - Rua das Flores'
+```
+</CodeGroup>
+
+<Card title="GET /diligences" icon="list" href="/api-reference/diligences/list" horizontal />
+
+### Ler as etiquetas de uma diligência
+
+O campo `tags` vem junto com o status da diligência.
+
+<CodeGroup>
+```bash cURL
+curl 'https://api.dihub.com.br/diligences/550e8400-e29b-41d4-a716-446655440000/status' \
+  --header 'X-Api-Token: SEU_TOKEN'
+```
+</CodeGroup>
+
+<Card title="GET /diligences/{id}/status" icon="circle-info" href="/api-reference/diligences/status" horizontal />
+
+### Anexar etiquetas a uma diligência existente
+
+Adicione etiquetas depois da emissão. As que a diligência já tem são ignoradas.
+
+<CodeGroup>
+```bash cURL
+curl --request POST 'https://api.dihub.com.br/diligences/550e8400-e29b-41d4-a716-446655440000/tags' \
+  --header 'X-Api-Token: SEU_TOKEN' \
+  --header 'Content-Type: application/json' \
+  --data '{ "tags": ["Venda 2026"] }'
+```
+</CodeGroup>
+
+<Card title="POST /diligences/{id}/tags" icon="plus" href="/api-reference/tags/attach" horizontal />
+
+### Remover etiquetas de uma diligência
+
+Tire uma ou mais etiquetas da diligência. A etiqueta continua no catálogo.
+
+<CodeGroup>
+```bash cURL
+curl --request DELETE 'https://api.dihub.com.br/diligences/550e8400-e29b-41d4-a716-446655440000/tags?tag=Venda%202026' \
+  --header 'X-Api-Token: SEU_TOKEN'
+```
+</CodeGroup>
+
+<Card title="DELETE /diligences/{id}/tags" icon="trash" href="/api-reference/tags/remove" horizontal />
+
+### Listar as etiquetas da conta
+
+Veja o catálogo de etiquetas, com a quantidade de diligências de cada uma.
+
+<CodeGroup>
+```bash cURL
+curl 'https://api.dihub.com.br/diligences/tags' \
+  --header 'X-Api-Token: SEU_TOKEN'
+```
+</CodeGroup>
+
+<Card title="GET /diligences/tags" icon="tags" href="/api-reference/tags/list" horizontal />
+
+A API não renomeia nem muda a cor de uma etiqueta. Para isso, use o app.
