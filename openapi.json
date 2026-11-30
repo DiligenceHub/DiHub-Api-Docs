@@ -21,20 +21,24 @@
   ],
   "tags": [
     {
-      "name": "Créditos",
-      "description": "Saldo de créditos da conta"
+      "name": "Estados",
+      "description": "Estados e comarcas disponíveis"
     },
     {
       "name": "Diligências",
-      "description": "Emissão e acompanhamento de diligências"
+      "description": "Emissão, acompanhamento e download de diligências e certidões"
     },
     {
-      "name": "Certidões",
-      "description": "Download de certidões individuais"
+      "name": "Etiquetas",
+      "description": "Catálogo e etiquetas das diligências"
     },
     {
       "name": "Webhooks",
       "description": "Cadastro e gestão de webhooks"
+    },
+    {
+      "name": "Créditos",
+      "description": "Saldo de créditos da conta"
     }
   ],
   "paths": {
@@ -106,7 +110,7 @@
           "Diligências"
         ],
         "summary": "Listar diligências",
-        "description": "Retorna os IDs das diligências criadas pelo usuário dono do token, da mais recente para a mais antiga. Não há paginação nem filtro.",
+        "description": "Retorna as diligências criadas pelo usuário dono do token, da mais recente para a mais antiga, cada uma com o `id` e as `tags`. Não há paginação. Use `tag` para filtrar por etiqueta. Diligências de outros usuários da organização não entram na lista, mesmo com o filtro.",
         "operationId": "listDiligences",
         "security": [
           {
@@ -140,6 +144,13 @@
                             "type": "string",
                             "format": "uuid",
                             "description": "ID da diligência"
+                          },
+                          "tags": {
+                            "type": "array",
+                            "description": "Etiquetas da diligência. Lista vazia quando não há.",
+                            "items": {
+                              "$ref": "#/components/schemas/DiligenceTag"
+                            }
                           }
                         }
                       }
@@ -151,10 +162,38 @@
                   "message": null,
                   "data": [
                     {
-                      "id": "550e8400-e29b-41d4-a716-446655440000"
+                      "id": "550e8400-e29b-41d4-a716-446655440000",
+                      "tags": [
+                        {
+                          "name": "Imóvel Rua A, 123",
+                          "color": "#8b5cf6"
+                        }
+                      ]
                     },
                     {
-                      "id": "6f1c2a9e-3b7d-4e8a-9c2f-1a2b3c4d5e6f"
+                      "id": "6f1c2a9e-3b7d-4e8a-9c2f-1a2b3c4d5e6f",
+                      "tags": []
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Filtro `tag` inválido: mais de 10 valores, ou valor com mais de 40 caracteres.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "statusCode": 400,
+                  "message": "Filtre por no máximo 10 etiquetas",
+                  "data": [
+                    {
+                      "code": "too_big",
+                      "path": [],
+                      "message": "Filtre por no máximo 10 etiquetas"
                     }
                   ]
                 }
@@ -167,13 +206,35 @@
           "500": {
             "$ref": "#/components/responses/InternalServerError"
           }
-        }
+        },
+        "parameters": [
+          {
+            "name": "tag",
+            "in": "query",
+            "required": false,
+            "description": "Nome da etiqueta. Repita o parâmetro para filtrar por várias: `?tag=A&tag=B` traz as diligências que têm qualquer uma delas. Não diferencia maiúsculas. Até 10 valores, de 1 a 40 caracteres. Codifique a URL (ex.: `Imóvel%20Rua%20A%2C%20123`). Sem caracteres invisíveis ou inválidos (controle, formatação invisível ou surrogate UTF-16 solto).",
+            "schema": {
+              "type": "array",
+              "maxItems": 10,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 40
+              }
+            },
+            "style": "form",
+            "explode": true,
+            "example": [
+              "Imóvel Rua A, 123"
+            ]
+          }
+        ]
       }
     },
     "/diligences/districts": {
       "get": {
         "tags": [
-          "Diligências"
+          "Estados"
         ],
         "summary": "Listar estados e comarcas",
         "description": "Retorna as comarcas cadastradas na DiHub, agrupadas por UF e em ordem alfabética. Os valores são exatamente os que `POST /diligences/emit` aceita em `state` e `district` (maiúsculas, sem acento, espaços trocados por `_`).",
@@ -291,7 +352,7 @@
           "Diligências"
         ],
         "summary": "Emitir diligência",
-        "description": "Cria uma diligência e debita os créditos na hora. A emissão das certidões é assíncrona: acompanhe por `GET /diligences/{id}/status`.\n\nTrês cenários:\n\n1. **Certidões**: `districts` com 1 ou 2 comarcas.\n2. **Certidões + Análise DiHub**: `districts` + `creditAnalysis: true`.\n3. **Só Análise DiHub**: `creditAnalysisOnly: true`, sem `districts`.\n\nConsulte as comarcas válidas em `GET /diligences/districts`.",
+        "description": "Cria uma diligência e debita os créditos na hora. A emissão das certidões é assíncrona: acompanhe por `GET /diligences/{id}/status`.\n\nTrês cenários:\n\n1. **Certidões**: `districts` com 1 ou 2 comarcas.\n2. **Certidões + Análise DiHub**: `districts` + `creditAnalysis: true`.\n3. **Só Análise DiHub**: `creditAnalysisOnly: true`, sem `districts`.\n\nConsulte as comarcas válidas em `GET /diligences/districts`.\n\nOpcionalmente, `tags` agrupa as diligências por etiqueta (ex.: um imóvel vendido). Funcionalidade no app: [Etiquetas](/reference/etiquetas).",
         "operationId": "emitDiligence",
         "security": [
           {
@@ -402,6 +463,23 @@
                     "document": "12345678901",
                     "creditAnalysisOnly": true
                   }
+                },
+                "withTags": {
+                  "summary": "Com etiquetas",
+                  "description": "Agrupa a diligência por imóvel. O custo não muda.",
+                  "value": {
+                    "document": "12345678901",
+                    "districts": [
+                      {
+                        "state": "MG",
+                        "district": "BELO_HORIZONTE"
+                      }
+                    ],
+                    "tags": [
+                      "Imóvel Rua A, 123",
+                      "Venda 2026"
+                    ]
+                  }
                 }
               }
             }
@@ -436,24 +514,57 @@
                         "message": {
                           "type": "string",
                           "example": "Diligence emitted successfully"
+                        },
+                        "tags": {
+                          "type": "array",
+                          "description": "Etiquetas aplicadas, com a cor do catálogo da conta. Só aparece quando a requisição enviou `tags`.",
+                          "items": {
+                            "$ref": "#/components/schemas/DiligenceTag"
+                          }
                         }
                       }
                     }
                   }
                 },
-                "example": {
-                  "statusCode": 200,
-                  "message": null,
-                  "data": {
-                    "diligenceId": "550e8400-e29b-41d4-a716-446655440000",
-                    "message": "Diligence emitted successfully"
+                "examples": {
+                  "default": {
+                    "summary": "Sem etiquetas",
+                    "value": {
+                      "statusCode": 200,
+                      "message": null,
+                      "data": {
+                        "diligenceId": "550e8400-e29b-41d4-a716-446655440000",
+                        "message": "Diligence emitted successfully"
+                      }
+                    }
+                  },
+                  "withTags": {
+                    "summary": "Com etiquetas",
+                    "value": {
+                      "statusCode": 200,
+                      "message": null,
+                      "data": {
+                        "diligenceId": "550e8400-e29b-41d4-a716-446655440000",
+                        "message": "Diligence emitted successfully",
+                        "tags": [
+                          {
+                            "name": "Imóvel Rua A, 123",
+                            "color": "#8b5cf6"
+                          },
+                          {
+                            "name": "Venda 2026",
+                            "color": "#dc2626"
+                          }
+                        ]
+                      }
+                    }
                   }
                 }
               }
             }
           },
           "400": {
-            "description": "Corpo inválido, comarca inexistente, créditos insuficientes ou titular menor de idade na Análise DiHub. Nenhum crédito é debitado.",
+            "description": "Corpo inválido (inclui etiquetas inválidas), comarca inexistente, créditos insuficientes ou titular menor de idade na Análise DiHub. Nenhum crédito é debitado.",
             "content": {
               "application/json": {
                 "schema": {
@@ -554,6 +665,73 @@
                       "statusCode": 400,
                       "message": "Análise não realizada: usuário menor de idade.",
                       "data": null
+                    }
+                  },
+                  "duplicateTag": {
+                    "summary": "Etiqueta duplicada",
+                    "value": {
+                      "statusCode": 400,
+                      "message": "Etiqueta duplicada: \"venda 2026\"",
+                      "data": [
+                        {
+                          "code": "custom",
+                          "path": [
+                            "tags",
+                            1
+                          ],
+                          "message": "Etiqueta duplicada: \"venda 2026\""
+                        }
+                      ]
+                    }
+                  },
+                  "tooManyTags": {
+                    "summary": "Mais de 10 etiquetas",
+                    "value": {
+                      "statusCode": 400,
+                      "message": "A diligência pode ter no máximo 10 etiquetas",
+                      "data": [
+                        {
+                          "code": "custom",
+                          "path": [
+                            "tags"
+                          ],
+                          "message": "A diligência pode ter no máximo 10 etiquetas"
+                        }
+                      ]
+                    }
+                  },
+                  "tagTooLong": {
+                    "summary": "Nome com mais de 40 caracteres",
+                    "value": {
+                      "statusCode": 400,
+                      "message": "O nome da etiqueta deve ter no máximo 40 caracteres",
+                      "data": [
+                        {
+                          "code": "custom",
+                          "path": [
+                            "tags",
+                            0
+                          ],
+                          "message": "O nome da etiqueta deve ter no máximo 40 caracteres"
+                        }
+                      ]
+                    }
+                  },
+                  "tagInvalidChars": {
+                    "summary": "Nome com caractere de controle",
+                    "value": {
+                      "statusCode": 400,
+                      "message": "O nome da etiqueta contém caracteres inválidos",
+                      "data": [
+                        {
+                          "code": "custom",
+                          "path": [
+                            "tags",
+                            0
+                          ],
+                          "message": "O nome da etiqueta contém caracteres inválidos"
+                        }
+                      ]
                     }
                   }
                 }
@@ -676,7 +854,13 @@
                       "totalCertificates": 20
                     },
                     "emissionDate": "2026-10-15T13:45:00.000Z",
-                    "haveAnalysisOfCredit": false
+                    "haveAnalysisOfCredit": false,
+                    "tags": [
+                      {
+                        "name": "Imóvel Rua A, 123",
+                        "color": "#8b5cf6"
+                      }
+                    ]
                   }
                 }
               }
@@ -690,6 +874,371 @@
           },
           "404": {
             "description": "Diligência não encontrada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "statusCode": 404,
+                  "message": "Diligence not found",
+                  "data": null
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/diligences/tags": {
+      "get": {
+        "tags": [
+          "Etiquetas"
+        ],
+        "summary": "Listar etiquetas",
+        "description": "Retorna o catálogo de etiquetas da conta, o mesmo do app, em ordem alfabética sem diferenciar maiúsculas. Inclui etiquetas sem uso. `usageCount` conta as diligências do dono do token com a etiqueta.",
+        "operationId": "listTags",
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Catálogo de etiquetas.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "Envelope padrão de sucesso. O conteúdo do endpoint vem em `data`.",
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "example": 200
+                    },
+                    "message": {
+                      "type": "string",
+                      "nullable": true,
+                      "example": null
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/CatalogTag"
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "statusCode": 200,
+                  "message": null,
+                  "data": [
+                    {
+                      "name": "Apto 302 - Rua das Flores",
+                      "color": "#8b5cf6",
+                      "usageCount": 3
+                    },
+                    {
+                      "name": "Venda 2026",
+                      "color": "#dc2626",
+                      "usageCount": 0
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/diligences/{id}/tags": {
+      "post": {
+        "tags": [
+          "Etiquetas"
+        ],
+        "summary": "Anexar etiquetas à diligência",
+        "description": "Adiciona etiquetas a uma diligência que já existe, no fim do conjunto atual. Vale para qualquer status da diligência e não consome créditos.\n\n- Etiqueta que a diligência já tem, sem diferenciar maiúsculas, é ignorada: repetir a chamada dá o mesmo resultado.\n- O total final é de no máximo 10 etiquetas; passou disso, nada é gravado.\n- Nome e cor vêm do catálogo da conta; etiqueta nova é criada nele.\n- Só o dono da diligência pode alterá-la.",
+        "operationId": "attachDiligenceTags",
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "ID da diligência"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "tags"
+                ],
+                "properties": {
+                  "tags": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 10,
+                    "description": "Nomes das etiquetas a anexar, com até 40 caracteres cada no texto enviado. Nomes repetidos na lista são recusados. Nomes com caracteres invisíveis ou inválidos (controle, formatação invisível como zero-width, ou surrogate UTF-16 solto) são recusados.",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 40
+                    },
+                    "example": [
+                      "Venda 2026"
+                    ]
+                  }
+                }
+              },
+              "example": {
+                "tags": [
+                  "Venda 2026"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Etiquetas da diligência depois da operação.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "Envelope padrão de sucesso. O conteúdo do endpoint vem em `data`.",
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "example": 200
+                    },
+                    "message": {
+                      "type": "string",
+                      "nullable": true,
+                      "example": null
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/DiligenceTagsResult"
+                    }
+                  }
+                },
+                "example": {
+                  "statusCode": 200,
+                  "message": null,
+                  "data": {
+                    "id": "550e8400-e29b-41d4-a716-446655440000",
+                    "tags": [
+                      {
+                        "name": "Apto 302 - Rua das Flores",
+                        "color": "#8b5cf6"
+                      },
+                      {
+                        "name": "Venda 2026",
+                        "color": "#dc2626"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Corpo inválido: `tags` vazia ou ausente, nome inválido ou repetido, ou total acima de 10 etiquetas.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "limit": {
+                    "summary": "Passa de 10 etiquetas",
+                    "value": {
+                      "statusCode": 400,
+                      "message": "A diligência pode ter no máximo 10 etiquetas",
+                      "data": {
+                        "current": 9,
+                        "adding": 2,
+                        "max": 10
+                      }
+                    }
+                  },
+                  "duplicate": {
+                    "summary": "Etiqueta duplicada na lista",
+                    "value": {
+                      "statusCode": 400,
+                      "message": "Etiqueta duplicada: \"venda 2026\"",
+                      "data": [
+                        {
+                          "code": "custom",
+                          "path": [
+                            "tags",
+                            1
+                          ],
+                          "message": "Etiqueta duplicada: \"venda 2026\""
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "404": {
+            "description": "Diligência não encontrada, de outro usuário ou com `id` fora do formato uuid. A resposta é a mesma nos três casos.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "statusCode": 404,
+                  "message": "Diligence not found",
+                  "data": null
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Etiquetas"
+        ],
+        "summary": "Remover etiquetas da diligência",
+        "description": "Tira etiquetas de uma diligência. As etiquetas vão no parâmetro `tag`, repetido para mais de uma. Etiqueta que a diligência não tem é ignorada e a resposta é `200` com o conjunto atual. A etiqueta continua no catálogo da conta. Só o dono da diligência pode alterá-la.",
+        "operationId": "removeDiligenceTags",
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "ID da diligência"
+          },
+          {
+            "name": "tag",
+            "in": "query",
+            "required": true,
+            "description": "Nome da etiqueta a remover. Repita o parâmetro para remover várias: `?tag=A&tag=B`. Não diferencia maiúsculas. Pelo menos um, até 10 valores, de até 40 caracteres. Codifique a URL. Sem caracteres invisíveis ou inválidos (controle, formatação invisível ou surrogate UTF-16 solto).",
+            "schema": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 10,
+              "items": {
+                "type": "string",
+                "maxLength": 40
+              }
+            },
+            "style": "form",
+            "explode": true,
+            "example": [
+              "Venda 2026"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Etiquetas da diligência depois da operação.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "Envelope padrão de sucesso. O conteúdo do endpoint vem em `data`.",
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "example": 200
+                    },
+                    "message": {
+                      "type": "string",
+                      "nullable": true,
+                      "example": null
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/DiligenceTagsResult"
+                    }
+                  }
+                },
+                "example": {
+                  "statusCode": 200,
+                  "message": null,
+                  "data": {
+                    "id": "550e8400-e29b-41d4-a716-446655440000",
+                    "tags": [
+                      {
+                        "name": "Apto 302 - Rua das Flores",
+                        "color": "#8b5cf6"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parâmetro `tag` ausente ou fora dos limites.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "missing": {
+                    "summary": "Sem o parâmetro `tag`",
+                    "value": {
+                      "statusCode": 400,
+                      "message": "Informe ao menos uma etiqueta no parâmetro tag",
+                      "data": [
+                        {
+                          "code": "custom",
+                          "path": [],
+                          "message": "Informe ao menos uma etiqueta no parâmetro tag"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "404": {
+            "description": "Diligência não encontrada, de outro usuário ou com `id` fora do formato uuid. A resposta é a mesma nos três casos.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1041,7 +1590,7 @@
     "/certificate/{id}/download-pdf": {
       "get": {
         "tags": [
-          "Certidões"
+          "Diligências"
         ],
         "summary": "Baixar PDF de uma certidão",
         "description": "Devolve o PDF de uma certidão (binário, `Content-Disposition: attachment`). Use o `id` retornado em `GET /diligences/{id}/certificates`. O caminho é `/certificate`, no singular.",
@@ -2108,6 +2657,19 @@
             "type": "boolean",
             "description": "`true` usa o modelo anterior do relatório da Análise DiHub; `false` usa o modelo atual. Só tem efeito com Análise DiHub.",
             "default": false
+          },
+          "tags": {
+            "type": "array",
+            "maxItems": 10,
+            "description": "Etiquetas da diligência, por exemplo o imóvel ou a venda a que ela pertence. Até 10, cada uma com até 40 caracteres no texto enviado e não vazia depois de remover os espaços das pontas. Nomes repetidos, sem diferenciar maiúsculas, são recusados. Uma etiqueta que já existe na conta, criada no app ou pela API, é reaproveitada com o nome e a cor dela; as novas entram com a cor que o app daria, fixa para cada nome. Para filtrar depois, use `?tag=` em `GET /diligences`. O nome não pode ter caracteres invisíveis ou inválidos: controle (como quebra de linha ou tab), formatação invisível (zero-width, inversão de direção, o ZWJ de emojis compostos) ou surrogate UTF-16 solto. Antes este campo era ignorado; agora é validado, e `tags` em outro formato retorna `400`.",
+            "items": {
+              "type": "string",
+              "maxLength": 40
+            },
+            "example": [
+              "Imóvel Rua A, 123",
+              "Venda 2026"
+            ]
           }
         }
       },
@@ -2159,6 +2721,13 @@
           "haveAnalysisOfCredit": {
             "type": "boolean",
             "description": "`true` se a diligência inclui Análise DiHub"
+          },
+          "tags": {
+            "type": "array",
+            "description": "Etiquetas da diligência, na ordem em que foram gravadas. Lista vazia quando não há.",
+            "items": {
+              "$ref": "#/components/schemas/DiligenceTag"
+            }
           }
         }
       },
@@ -2519,6 +3088,62 @@
           "createdAt": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "DiligenceTag": {
+        "type": "object",
+        "description": "Etiqueta aplicada a uma diligência.",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 40,
+            "description": "Nome da etiqueta",
+            "example": "Imóvel Rua A, 123"
+          },
+          "color": {
+            "type": "string",
+            "pattern": "^#[0-9A-Fa-f]{6}$",
+            "description": "Cor no formato `#RRGGBB`. Vem do catálogo de etiquetas da conta; a API não aceita cor na entrada.",
+            "example": "#8b5cf6"
+          }
+        }
+      },
+      "CatalogTag": {
+        "type": "object",
+        "description": "Etiqueta do catálogo da conta.",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 40,
+            "example": "Apto 302 - Rua das Flores"
+          },
+          "color": {
+            "type": "string",
+            "pattern": "^#[0-9A-Fa-f]{6}$",
+            "example": "#8b5cf6"
+          },
+          "usageCount": {
+            "type": "integer",
+            "description": "Quantas diligências do dono do token têm a etiqueta. É o mesmo conjunto que `GET /diligences?tag=` devolve.",
+            "example": 3
+          }
+        }
+      },
+      "DiligenceTagsResult": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "ID da diligência"
+          },
+          "tags": {
+            "type": "array",
+            "description": "Conjunto de etiquetas da diligência depois da operação.",
+            "items": {
+              "$ref": "#/components/schemas/DiligenceTag"
+            }
           }
         }
       }

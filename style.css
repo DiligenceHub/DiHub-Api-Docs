@@ -1,0 +1,13 @@
+/* Menu lateral: sem hifenização nem corte de palavra ("diligên-cia"). */
+#sidebar,
+#sidebar a,
+#sidebar li,
+#sidebar-content,
+#sidebar-content a,
+#sidebar-content li,
+#sidebar-title {
+  hyphens: none;
+  -webkit-hyphens: none;
+  word-break: normal;
+  overflow-wrap: normal;
+}

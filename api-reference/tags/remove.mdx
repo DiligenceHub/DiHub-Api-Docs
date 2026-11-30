@@ -1,0 +1,12 @@
+---
+title: 'Remover etiquetas'
+description: 'Tira etiquetas de uma diligência'
+openapi: 'DELETE /diligences/{id}/tags'
+---
+
+## Regras
+
+- As etiquetas vão no parâmetro `tag`, repetido para mais de uma: `?tag=Venda%202026&tag=Locação`. Informe pelo menos uma.
+- Etiqueta que a diligência não tem é ignorada, e a resposta é `200` com o conjunto atual.
+- Só tira da diligência: a etiqueta continua no [catálogo](/api-reference/tags/list).
+- Só o dono da diligência altera as etiquetas. `404` cobre diligência inexistente, de outro usuário ou `id` fora do formato.
