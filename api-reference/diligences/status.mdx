@@ -9,6 +9,7 @@ openapi: 'GET /diligences/{id}/status'
 - `status.label`: `Em andamento` ou `Concluída`.
 - `status.finishedCertificates` / `status.totalCertificates`: progresso da emissão. Conta só as certidões `Concluída`; o `data.status` de qualquer evento de webhook conta também a Potencialmente Positiva com observação, então os números podem diferir.
 - `subject.document` vem mascarado.
+- `tags`: etiquetas da diligência, `{name, color}`, na ordem em que foram gravadas. Lista vazia quando não há. Funcionalidade no app: [Etiquetas](/reference/etiquetas).
 
 Você pode consultar diligências criadas por você ou por outro usuário da mesma organização. Diligência de fora da organização retorna `403`.
 

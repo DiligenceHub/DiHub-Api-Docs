@@ -1,0 +1,16 @@
+---
+title: 'Anexar etiquetas'
+description: 'Adiciona etiquetas a uma diligência que já existe'
+openapi: 'POST /diligences/{id}/tags'
+---
+
+## Regras
+
+- Corpo: `{ "tags": [...] }`, com 1 a 10 nomes de até 40 caracteres, sem repetição na lista e sem caracteres invisíveis ou inválidos (controle, formatação invisível como zero-width, ou surrogate solto).
+- As etiquetas entram no fim do conjunto atual. A que a diligência já tem é ignorada, então repetir a chamada dá o mesmo resultado.
+- O total da diligência não passa de 10. Se passar, a API responde `400` com `data` trazendo `current`, `adding` e `max`, e nada é gravado.
+- Nome e cor vêm do catálogo da conta. Etiqueta nova é criada nele.
+- Vale para diligência em qualquer status e não consome créditos.
+- Só o dono da diligência altera as etiquetas. `404` cobre diligência inexistente, de outro usuário ou `id` fora do formato.
+
+Para remover, use [`DELETE /diligences/{id}/tags`](/api-reference/tags/remove).

@@ -44,6 +44,7 @@
             "group": "Referência",
             "pages": [
               "reference/consumo-creditos",
+              "reference/etiquetas",
               "reference/todas-certidoes",
               "reference/erros"
             ]
@@ -75,17 +76,29 @@
             ]
           },
           {
-            "group": "Endpoints",
+            "group": "Estados",
             "pages": [
-              "api-reference/credits/balance",
-              "api-reference/diligences/list",
-              "api-reference/diligences/districts",
+              "api-reference/diligences/districts"
+            ]
+          },
+          {
+            "group": "Diligências",
+            "pages": [
               "api-reference/diligences/emit",
+              "api-reference/diligences/list",
               "api-reference/diligences/status",
               "api-reference/diligences/certificates",
               "api-reference/diligences/download-pdf",
               "api-reference/diligences/download-zip",
               "api-reference/certificates/download-pdf"
+            ]
+          },
+          {
+            "group": "Etiquetas",
+            "pages": [
+              "api-reference/tags/list",
+              "api-reference/tags/attach",
+              "api-reference/tags/remove"
             ]
           },
           {
@@ -99,6 +112,12 @@
               "api-reference/webhooks/test",
               "api-reference/webhooks/deliveries",
               "api-reference/webhooks/retry-delivery"
+            ]
+          },
+          {
+            "group": "Créditos",
+            "pages": [
+              "api-reference/credits/balance"
             ]
           }
         ]
