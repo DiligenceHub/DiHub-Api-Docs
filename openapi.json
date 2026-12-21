@@ -281,6 +281,9 @@
                     "AL": [
                       "MACEIO"
                     ],
+                    "AM": [
+                      "MANAUS"
+                    ],
                     "AP": [
                       "MACAPA"
                     ],
@@ -326,6 +329,9 @@
                     ],
                     "RJ": [
                       "RIO_DE_JANEIRO"
+                    ],
+                    "RR": [
+                      "BOA_VISTA"
                     ],
                     "RS": [
                       "PORTO_ALEGRE"
